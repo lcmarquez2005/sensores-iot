@@ -1,0 +1,13 @@
+{
+  "name": "practica-5-2-sensores-iot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Práctica 5.2 — Electrónica sensorial para IoT con giroscopio, acelerómetro, JavaScript ES6+, REST y WebSockets en AWS.",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "author": "Luis Carlos Márquez Strociak",
+  "license": "MIT"
+}
