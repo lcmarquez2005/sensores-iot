@@ -50,16 +50,19 @@ const controller = new CommandController({
 const wsClient = new WsClient({
   wsBaseUrl: settings.network.wsBaseUrl,
   vehicleId: settings.network.vehicleId,
-  onStatusChange: (status) => ui.setWssBadge(status),
+  onStatusChange: (status) => {
+    ui.setWssBadge(status);
+    if (status === 'CONNECTED') {
+      controller.clearError();
+    }
+  },
   onEvent: (payload) => {
     ui.setWssEvent(payload);
     ui.appendLog('WSS', `${payload.evento || 'EVENTO'} -> ${payload.comando || payload.codigo || ''}`);
   },
   onDisconnectError: (reason) => {
-    if (controller.mode === 'REAL') {
-      controller.disarm(`${reason}; requiere rearme manual`, { sendStopIfReal: true });
-      controller.markNetworkError(reason);
-    }
+    controller.disarm(`${reason}; reconectando WSS...`, { sendStopIfReal: true });
+    controller.markNetworkError(reason);
   },
   onLog: ({ level, message }) => ui.appendLog(level, message),
 });
@@ -126,10 +129,16 @@ ui.el.btnToggleSensors.addEventListener('click', async () => {
     sensorManager.disableSensors();
     return;
   }
+  controller.setMode('REAL');
   const res = await sensorManager.enableSensors();
   if (!res.ok) {
     ui.setSensorBadge(res.state, 'danger');
+    return;
   }
+  if (wsClient.status !== 'CONNECTED' && wsClient.status !== 'CONNECTING') {
+    wsClient.connect();
+  }
+  checkApiAndLoadCatalog();
 });
 
 ui.el.btnCalibrate.addEventListener('click', () => {
@@ -150,21 +159,6 @@ ui.el.btnCalibrate.addEventListener('click', () => {
     screenAngle: sensorManager.getScreenAngle(),
     timestampMs: performance.now(),
   });
-});
-
-ui.el.btnModeToggle.addEventListener('click', async () => {
-  const nextMode = controller.mode === 'LOCAL' ? 'REAL' : 'LOCAL';
-  if (nextMode === 'REAL') {
-    const apiOk = await checkApiAndLoadCatalog();
-    if (!apiOk) {
-      ui.appendLog('ERROR', 'No se pudo verificar API AWS; permanece en modo LOCAL.');
-      return;
-    }
-    if (wsClient.status !== 'CONNECTED') {
-      wsClient.connect();
-    }
-  }
-  controller.setMode(nextMode);
 });
 
 // Habilitación mantenida (pointer + teclado accesible)
@@ -250,12 +244,11 @@ ui.el.btnSaveConfig.addEventListener('click', () => {
 
 ui.el.btnClearLog.addEventListener('click', () => ui.clearLog());
 
-// Simulador local de escritorio (solo modo LOCAL)
+// Simulador local de escritorio (siempre local para no enviar lecturas falsas a AWS)
 function pushSimFromSliders(accZ = 0) {
   if (sensorManager.active) return;
   if (controller.mode !== 'LOCAL') {
-    ui.appendLog('WARN', 'El simulador de escritorio solo opera en modo LOCAL.');
-    return;
+    controller.setMode('LOCAL');
   }
   sensorManager.pushSimulatedReading({
     alpha: Number(ui.el.simAlpha.value),
@@ -277,9 +270,9 @@ ui.el.btnSimNeutral.addEventListener('click', () => {
 });
 
 function simulateTwoPhaseShake(direction) {
+  if (sensorManager.active) return;
   if (controller.mode !== 'LOCAL') {
-    ui.appendLog('WARN', 'El simulador de sacudidas solo opera en modo LOCAL.');
-    return;
+    controller.setMode('LOCAL');
   }
   const peak = direction > 0 ? 7.5 : -7.5;
   const brake = direction > 0 ? -4.2 : 4.2;
@@ -304,11 +297,17 @@ window.addEventListener('pagehide', () => {
   wsClient.disconnect();
 });
 
-// Arranque inicial
+// Arranque inicial: buscar y mantener conexión real con API AWS y WSS
 syncInputsFromSettings();
 ui.setRdsBadge();
 ui.setWssBadge('DISCONNECTED');
-ui.setApiBadge('IDLE');
+ui.setApiBadge('CHECKING');
 ui.setSensorBadge('Inactivos', 'secondary');
 controller.start();
-ui.appendLog('INFO', 'Aplicación 5.2 iniciada en estado DESARMADO y modo LOCAL.');
+ui.appendLog('INFO', 'Aplicación 5.2 iniciada en modo REAL (DESARMADO); conectando con AWS...');
+
+checkApiAndLoadCatalog();
+wsClient.connect();
+setInterval(() => {
+  checkApiAndLoadCatalog();
+}, DEFAULT_NETWORK_CONFIG.healthPollIntervalMs);

@@ -78,14 +78,24 @@ test('evaluateOrientationGesture detecta neutral, inclinaciones, rotaciones, con
   assert.equal(conflict.commandName, 'DETENER');
   assert.equal(conflict.codigo, 9);
 
-  // Valores null -> INVALID -> DETENER
+  // Valores null en beta/gamma -> INVALID -> DETENER
   const invalid = evaluateOrientationGesture(
-    { alpha: null, beta: 0, gamma: 0 },
+    { alpha: 0, beta: null, gamma: 0 },
     cal,
     DEFAULT_SENSOR_CONFIG,
   );
   assert.equal(invalid.status, 'INVALID');
   assert.equal(invalid.commandName, 'DETENER');
+
+  // alpha null (teléfono sin brújula) sigue permitiendo calibrar y mover orugas
+  const noCompassCal = createCalibrationSnapshot({ alpha: null, beta: 20, gamma: 0, timestampMs: 100 });
+  const noCompassForward = evaluateOrientationGesture(
+    { alpha: null, beta: 0, gamma: 0 },
+    noCompassCal,
+    DEFAULT_SENSOR_CONFIG,
+  );
+  assert.equal(noCompassForward.commandName, 'AVANZAR');
+  assert.equal(noCompassForward.codigo, 1);
 });
 
 test('projectLinearAccelerationToWorldZ proyecta correctamente en plano horizontal y vertical', () => {
@@ -134,7 +144,7 @@ test('createShakeDetector reconoce impulso + frenado sin doble disparo y soporta
   assert.equal(estOk.source, 'ESTIMATED_GRAVITY');
 });
 
-test('CommandController inicia DESARMADO/LOCAL, aplica dwell 250ms, pulso 500ms y seguridad', async () => {
+test('CommandController inicia DESARMADO/REAL, aplica dwell 250ms, pulso 500ms y seguridad', async () => {
   const dispatched = [];
   const controller = new CommandController({
     onDispatchCommand: async (cmd) => {
@@ -145,7 +155,7 @@ test('CommandController inicia DESARMADO/LOCAL, aplica dwell 250ms, pulso 500ms 
 
   controller.start();
   assert.equal(controller.state, CONTROLLER_STATES.DESARMADO);
-  assert.equal(controller.mode, 'LOCAL');
+  assert.equal(controller.mode, 'REAL');
 
   const cal = createCalibrationSnapshot({ alpha: 180, beta: 0, gamma: 0, timestampMs: 0 });
 

@@ -39,7 +39,6 @@ export function compensateScreenOrientation(beta, gamma, screenAngle = 0) {
 export function isValidOrientationSample(sample) {
   return Boolean(
     sample &&
-      Number.isFinite(sample.alpha) &&
       Number.isFinite(sample.beta) &&
       Number.isFinite(sample.gamma),
   );
@@ -50,11 +49,13 @@ export function isValidOrientationSample(sample) {
  */
 export function createCalibrationSnapshot(sample, screenAngle = 0) {
   if (!isValidOrientationSample(sample)) {
-    throw new Error('No se puede calibrar sin lecturas válidas de alpha, beta y gamma.');
+    throw new Error('No se puede calibrar sin lecturas válidas de beta y gamma.');
   }
+  const hasAlpha = Number.isFinite(sample.alpha);
   const comp = compensateScreenOrientation(sample.beta, sample.gamma, screenAngle);
   return {
-    alpha: ((sample.alpha % 360) + 360) % 360,
+    alpha: hasAlpha ? ((sample.alpha % 360) + 360) % 360 : 0,
+    hasAlpha,
     beta: comp.beta,
     gamma: comp.gamma,
     screenAngle,
@@ -88,8 +89,9 @@ export function computeRelativeOrientation(sample, calibration, screenAngle = 0)
       dGamma: comp.gamma,
     };
   }
+  const hasAlpha = calibration?.hasAlpha !== false && Number.isFinite(sample.alpha);
   return {
-    dAlpha: normalizeCircularAngle(sample.alpha - calibration.alpha),
+    dAlpha: hasAlpha ? normalizeCircularAngle(sample.alpha - calibration.alpha) : 0,
     dBeta: comp.beta - calibration.beta,
     dGamma: comp.gamma - calibration.gamma,
   };

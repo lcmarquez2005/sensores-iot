@@ -31,7 +31,7 @@ export class CommandController {
 
     this.shakeDetector = createShakeDetector(this.config);
 
-    this.mode = 'LOCAL'; // 'LOCAL' | 'REAL'
+    this.mode = 'REAL'; // Siempre conectado a la API AWS
     this.state = CONTROLLER_STATES.DESARMADO;
     this.running = false;
     this.holdEnabled = false;
@@ -349,7 +349,10 @@ export class CommandController {
 
   _resolveCatalogEntry(commandName) {
     return this.catalog.find(
-      (item) => item && item.activo !== false && item.nombre === commandName,
+      (item) =>
+        item &&
+        (item.activo === undefined || Boolean(item.activo)) &&
+        item.nombre === commandName,
     );
   }
 

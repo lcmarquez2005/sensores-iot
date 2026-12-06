@@ -39,7 +39,6 @@ export class SensorUI {
       // Botones principales
       btnToggleSensors: doc.getElementById('btnToggleSensors'),
       btnCalibrate: doc.getElementById('btnCalibrate'),
-      btnModeToggle: doc.getElementById('btnModeToggle'),
       btnHoldEnable: doc.getElementById('btnHoldEnable'),
       btnStop: doc.getElementById('btnStop'),
       btnConnectWs: doc.getElementById('btnConnectWs'),
@@ -119,11 +118,6 @@ export class SensorUI {
     );
     this.el.valGesture.textContent = snapshot.lastGesture || 'NEUTRAL';
     this.el.valCommand.textContent = `${snapshot.activeCommand} (${snapshot.activeCodigo})`;
-
-    this.el.btnModeToggle.textContent =
-      snapshot.mode === 'REAL' ? 'Modo: REAL (AWS)' : 'Modo: LOCAL (Seguro)';
-    this.el.btnModeToggle.className =
-      snapshot.mode === 'REAL' ? 'btn btn-warning w-100 fw-semibold' : 'btn btn-outline-info w-100';
 
     if (snapshot.holdEnabled) {
       this.el.btnHoldEnable.classList.add('is-holding');
