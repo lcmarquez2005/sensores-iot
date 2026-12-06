@@ -29,15 +29,12 @@ export class SensorUI {
       valAccX: doc.getElementById('valAccX'),
       valAccY: doc.getElementById('valAccY'),
       valAccZ: doc.getElementById('valAccZ'),
-      valWorldZ: doc.getElementById('valWorldZ'),
-      valAccSource: doc.getElementById('valAccSource'),
 
       // Telemetría de control
       valGesture: doc.getElementById('valGesture'),
       valCommand: doc.getElementById('valCommand'),
       valHttp: doc.getElementById('valHttp'),
       valWssEvent: doc.getElementById('valWssEvent'),
-      valStatusReason: doc.getElementById('valStatusReason'),
 
       // Botones principales
       btnToggleSensors: doc.getElementById('btnToggleSensors'),
@@ -87,6 +84,10 @@ export class SensorUI {
     };
     const [label, variant] = map[status] || ['WSS: Desconectado', 'secondary'];
     this._setBadge(this.el.badgeWss, label, variant);
+    if (this.el.btnConnectWs) {
+      this.el.btnConnectWs.textContent =
+        status === 'CONNECTED' || status === 'CONNECTING' ? 'Desconectar WSS' : 'Conectar WSS';
+    }
   }
 
   setApiBadge(status) {
@@ -118,7 +119,6 @@ export class SensorUI {
     );
     this.el.valGesture.textContent = snapshot.lastGesture || 'NEUTRAL';
     this.el.valCommand.textContent = `${snapshot.activeCommand} (${snapshot.activeCodigo})`;
-    this.el.valStatusReason.textContent = snapshot.lastStatusReason || '—';
 
     this.el.btnModeToggle.textContent =
       snapshot.mode === 'REAL' ? 'Modo: REAL (AWS)' : 'Modo: LOCAL (Seguro)';
@@ -153,8 +153,6 @@ export class SensorUI {
     this.el.valAccX.textContent = fmtAcc(acc?.x);
     this.el.valAccY.textContent = fmtAcc(acc?.y);
     this.el.valAccZ.textContent = fmtAcc(acc?.z);
-    this.el.valWorldZ.textContent = fmtAcc(shakeEval?.worldZ);
-    this.el.valAccSource.textContent = shakeEval?.source || 'SIN_DATOS';
 
     // Actualizar gráfico 3D del teléfono, brújula y punto de inclinación
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
